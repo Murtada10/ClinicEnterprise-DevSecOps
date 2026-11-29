@@ -1,16 +1,18 @@
 from models.doctor import Doctor
 
+
 class DoctorRepository:
     def __init__(self, db_connection):
         self.db = db_connection
 
     def get_by_id(self, doctor_id: int) -> Doctor | None:
         query = """
-            SELECT Id, FirstName, LastName, Specialty, IsActive
-            From dbo.Doctors
+            SELECT Id, FirstName, LastName, Specialization, IsActive
+            FROM dbo.Doctors
             WHERE Id = ?
         """
-        cursor = self.db.get_cursor()
+        conn = self.db.get_connection()
+        cursor = conn.cursor()
         cursor.execute(query, (doctor_id,))
         row = cursor.fetchone()
 
@@ -22,19 +24,20 @@ class DoctorRepository:
             first_name=row[1],
             last_name=row[2],
             specialty=row[3],
-            is_active=row[4]
+            is_active=row[4],
         )
 
     def insert(self, doctor: Doctor) -> None:
-        query= """
-            INSERT INTO dbo.Doctors (FirstName, LastName, Specialty, IsAdctive)
-            VALUES(?, ?, ?, ?)
+        query = """
+            INSERT INTO dbo.Doctors (FirstName, LastName, Specialization, IsActive)
+            VALUES (?, ?, ?, ?)
         """
-        cursor = self.dbo.get_cursor()
+        conn = self.db.get_connection()
+        cursor = conn.cursor()
         try:
             cursor.execute(
                 query,
-                (doctor.first_name, doctor.last_name, doctor.specialty, doctor.is_active)
+                (doctor.first_name, doctor.last_name, doctor.specialty, doctor.is_active),
             )
             cursor.connection.commit()
         except Exception:
