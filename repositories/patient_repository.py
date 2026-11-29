@@ -1,6 +1,7 @@
 from infrastructure.database import DatabaseConnection
 from models.patient import Patient
 
+
 class PatientRepository:
     def __init__(self, db: DatabaseConnection):
         self.db = db

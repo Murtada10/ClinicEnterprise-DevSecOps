@@ -1,7 +1,9 @@
 import hashlib
 import logging
+
 import pandas as pd
 import pytest
+
 from ingestion.appointment_parquet_exporter import AppointmentParquetExporter
 
 
@@ -39,8 +41,8 @@ def test_export_writes_partitioned_parquet_and_hashes_phone(tmp_path):
     assert "patient_phone" not in df.columns
     assert "patient_phone_hash" in df.columns
 
-    expected_hash_1 = hashlib.sha256(f"{salt}:+966501234567".encode("utf-8")).hexdigest()
-    expected_hash_2 = hashlib.sha256(f"{salt}:+966559876543".encode("utf-8")).hexdigest()
+    expected_hash_1 = hashlib.sha256(f"{salt}:+966501234567".encode()).hexdigest()
+    expected_hash_2 = hashlib.sha256(f"{salt}:+966559876543".encode()).hexdigest()
     hashes = set(df["patient_phone_hash"].tolist())
 
     assert hashes == {expected_hash_1, expected_hash_2}

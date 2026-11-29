@@ -1,7 +1,9 @@
 import logging
 from unittest.mock import MagicMock, patch
+
 import pytest
 import requests
+
 from ingestion.external_doctor_api_client import ExternalDoctorApiClient
 
 

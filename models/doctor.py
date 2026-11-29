@@ -1,5 +1,6 @@
 from pydantic import BaseModel, Field, computed_field
 
+
 class Doctor(BaseModel):
     # Mapping exactly to the future dbo.Doctors table
     id: int = Field(gt=0)

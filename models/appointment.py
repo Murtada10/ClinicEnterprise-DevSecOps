@@ -1,7 +1,9 @@
-from pydantic import BaseModel, Field
 from datetime import datetime
-from models.patient import Patient
+
+from pydantic import BaseModel, Field
+
 from models.doctor import Doctor
+from models.patient import Patient
 
 
 class Appointment(BaseModel):

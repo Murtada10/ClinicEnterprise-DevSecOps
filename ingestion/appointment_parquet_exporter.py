@@ -2,6 +2,7 @@ import hashlib
 import logging
 from pathlib import Path
 from typing import Any
+
 import pandas as pd
 
 logger = logging.getLogger(__name__)
@@ -18,7 +19,7 @@ class AppointmentParquetExporter:
         normalized = str(phone).strip()
         if not normalized:
             return None
-        salted = f"{self.hash_salt}:{normalized}".encode("utf-8")
+        salted = f"{self.hash_salt}:{normalized}".encode()
         return hashlib.sha256(salted).hexdigest()
 
     def export(self, records: list[dict[str, Any]]) -> int:

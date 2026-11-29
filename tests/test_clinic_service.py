@@ -1,6 +1,8 @@
 from datetime import datetime
 from unittest.mock import MagicMock
+
 import pytest
+
 from models.appointment import Appointment
 from models.doctor import Doctor
 from services.clinic_service import ClinicService
@@ -130,9 +132,8 @@ def test_get_active_doctor_inactive_logs_id_without_pii(clinic_mocks, caplog):
     )
     mock_doctor_repo.get_by_id.return_value = inactive_doctor
 
-    with caplog.at_level("WARNING"):
-        with pytest.raises(ValueError):
-            service.get_active_doctor(2)
+    with caplog.at_level("WARNING"), pytest.raises(ValueError):
+        service.get_active_doctor(2)
 
     assert "doctor_id=2" in caplog.text
     assert "Sara" not in caplog.text

@@ -1,5 +1,6 @@
 import logging
 from typing import Any
+
 import requests
 
 logger = logging.getLogger(__name__)
@@ -25,7 +26,7 @@ class ExternalDoctorApiClient:
 
         payload = response.json()
         if not isinstance(payload, list):
-            raise ValueError("Expected a JSON list of doctor records.")
+            raise ValueError("Expected a JSON list of doctor records.")  # noqa: TRY004
 
         logger.info("Fetched external doctor records count=%d", len(payload))
         return payload
