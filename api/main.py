@@ -5,7 +5,8 @@ from datetime import UTC, datetime
 
 import psycopg
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, HTTPException, Security
+from fastapi import Depends, FastAPI, HTTPException, Request, Security
+from fastapi.responses import JSONResponse
 
 from api.security import verify_api_key
 from infrastructure.database import DatabaseConnection
@@ -24,6 +25,12 @@ from services.clinic_service import ClinicService
 load_dotenv(".env")
 logger = logging.getLogger(__name__)
 app = FastAPI(title="ClinicEnterprise API")
+
+
+@app.exception_handler(psycopg.OperationalError)
+def handle_db_unavailable(_request: Request, _exc: psycopg.OperationalError):
+    logger.error("PostgreSQL connection unavailable.")
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable."})
 
 
 def get_clinic_service() -> Generator[ClinicService, None, None]:
@@ -56,9 +63,6 @@ def get_doctor(doctor_id: int, service: ClinicService = Depends(get_clinic_servi
         return service.get_active_doctor(doctor_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except psycopg.OperationalError as exc:
-        logger.error("Database unavailable during get_doctor")
-        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
 
 @app.get("/appointments/{appointment_id}")
@@ -69,9 +73,6 @@ def get_appointment(
         return service.get_appointment_details(appointment_id)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    except psycopg.OperationalError as exc:
-        logger.error("Database unavailable during get_appointment")
-        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
 
 
 @app.get("/dbre/health")
@@ -79,11 +80,7 @@ def dbre_health(
     _: str = Security(verify_api_key),
     service: ClinicService = Depends(get_clinic_service),
 ):
-    try:
-        return service.get_database_health()
-    except psycopg.OperationalError as exc:
-        logger.error("Database unavailable during dbre_health")
-        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
+    return service.get_database_health()
 
 
 @app.post("/de/trigger-parquet-export")
@@ -91,19 +88,13 @@ def trigger_parquet_export(
     _: str = Security(verify_api_key),
     service: ClinicService = Depends(get_clinic_service),
 ):
-    try:
-        since_date = datetime(2000, 1, 1, tzinfo=UTC)
-        records = service.appointment_repo.get_updates_since(since_date)
-        output_dir = os.getenv("PARQUET_OUTPUT_DIR", "parquet_debug_output")
-        hash_salt = os.getenv("PII_HASH_SALT", "dev-local-salt")
-        exported_count = AppointmentParquetExporter(output_dir, hash_salt).export(
-            records
-        )
-        return {
-            "status": "completed",
-            "exported_count": exported_count,
-            "output_dir": output_dir,
-        }
-    except psycopg.OperationalError as exc:
-        logger.error("Database unavailable during trigger_parquet_export")
-        raise HTTPException(status_code=503, detail="Database unavailable.") from exc
+    since_date = datetime(2000, 1, 1, tzinfo=UTC)
+    records = service.appointment_repo.get_updates_since(since_date)
+    output_dir = os.getenv("PARQUET_OUTPUT_DIR", "parquet_debug_output")
+    hash_salt = os.getenv("PII_HASH_SALT", "dev-local-salt")
+    exported_count = AppointmentParquetExporter(output_dir, hash_salt).export(records)
+    return {
+        "status": "completed",
+        "exported_count": exported_count,
+        "output_dir": output_dir,
+    }
