@@ -4,6 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-venv \
     curl \
+    pgbackrest \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/patroni-venv \

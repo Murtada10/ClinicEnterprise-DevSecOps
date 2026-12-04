@@ -30,8 +30,12 @@ services:
       PATRONI_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REWIND_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGBACKREST_CONFIG: /etc/patroni/pgbackrest.conf
+      PGBACKREST_REPO1_S3_KEY: clinicadmin
+      PGBACKREST_REPO1_S3_KEY_SECRET: clinic-s3-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - ./docker/patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+      - ./docker/patroni/pgbackrest.conf:/etc/patroni/pgbackrest.conf:ro
       - patroni1_data:/var/lib/postgresql/patroni_data
 
   patroni2:
@@ -48,8 +52,12 @@ services:
       PATRONI_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REWIND_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGBACKREST_CONFIG: /etc/patroni/pgbackrest.conf
+      PGBACKREST_REPO1_S3_KEY: clinicadmin
+      PGBACKREST_REPO1_S3_KEY_SECRET: clinic-s3-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - ./docker/patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+      - ./docker/patroni/pgbackrest.conf:/etc/patroni/pgbackrest.conf:ro
       - patroni2_data:/var/lib/postgresql/patroni_data
 
   patroni3:
@@ -66,8 +74,12 @@ services:
       PATRONI_SUPERUSER_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REPLICATION_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       PATRONI_REWIND_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      PGBACKREST_CONFIG: /etc/patroni/pgbackrest.conf
+      PGBACKREST_REPO1_S3_KEY: clinicadmin
+      PGBACKREST_REPO1_S3_KEY_SECRET: clinic-s3-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - ./docker/patroni/patroni.yml:/etc/patroni/patroni.yml:ro
+      - ./docker/patroni/pgbackrest.conf:/etc/patroni/pgbackrest.conf:ro
       - patroni3_data:/var/lib/postgresql/patroni_data
 
   haproxy:
@@ -105,8 +117,27 @@ services:
       ADMIN_USERS: postgres
       IGNORE_STARTUP_PARAMETERS: extra_float_digits
 
+  rustfs:
+    image: rustfs/rustfs:latest
+    container_name: clinic-s3
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      RUSTFS_VOLUMES: "/data"
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_ACCESS_KEY: "clinicadmin"
+      RUSTFS_SECRET_KEY: "clinic-s3-${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+      RUSTFS_LOG_LEVEL: "info"
+    volumes:
+      - rustfs_data:/data
+
 volumes:
   etcd_data:
   patroni1_data:
   patroni2_data:
   patroni3_data:
+  rustfs_data:
