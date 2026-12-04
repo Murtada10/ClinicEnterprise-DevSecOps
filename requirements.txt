@@ -10,3 +10,5 @@ python-dateutil
 pandas
 pyarrow
 requests
+psycopg[binary]
+psycopg_pool

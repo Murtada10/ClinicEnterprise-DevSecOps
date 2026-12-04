@@ -1,0 +1,16 @@
+services:
+  pg-node-1:
+    image: postgres:19
+    container_name: pg-node-1
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-clinicdb}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg19_data:/var/lib/postgresql
+
+volumes:
+  pg19_data:
