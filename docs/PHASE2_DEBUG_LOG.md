@@ -52,3 +52,17 @@
 - **Setup:** Added `clinic-pgbouncer` (`edoburu/pgbouncer:latest`) on `127.0.0.1:6432` routing through HAProxy (`5000`) to the active Patroni PostgreSQL 19 Leader (`AUTH_TYPE=scram-sha-256`, `POOL_MODE=transaction`, `MAX_CLIENT_CONN=500`, `DEFAULT_POOL_SIZE=20`, commit `6595f0c`).
 - **Simulation:** Fired `150` concurrent Python/`psycopg3` client connections (exceeding PostgreSQL `max_connections = 100`).
 - **Result:** Mid-storm PgBouncer cleanly queued clients (`cl_active=20, cl_waiting=100`) while PostgreSQL Primary stayed at **`23` total client backends**. All **`150/150` clients succeeded in `1.80s` with `0` errors**.
+
+---
+
+## Stage 6 — pgBackRest S3 PITR & Prometheus/Grafana Observability (2026-12-04)
+
+### Drill #11 — Accidental `DROP TABLE` & Point-in-Time Recovery from S3 (`P2-30`, `P2-31`)
+- **Setup:** Added `pgBackRest 2.60.1` to `clinic-patroni-pg19:latest` and launched `clinic-s3` (`rustfs/rustfs:latest`, bucket `clinic-backups`). Enabled Patroni DCS `archive_mode=on` + `archive_command='pgbackrest --stanza=clinic-ha archive-push %p'` and pushed full backup `20261204-105317F` (`23 MB` -> `2.9 MB` compressed in `4s`).
+- **Simulation:** Inserted 3 critical rows (`ORD-101`, `ORD-102`, `ORD-103`) into `pitr_clinical_orders`, recorded microsecond UTC timestamp `2026-12-04 11:56:50.882308+00`, then executed `DROP TABLE pitr_clinical_orders;` + `pg_switch_wal()`.
+- **Debugging Lessons:** Fixed `403 SignatureDoesNotMatch` from raw `.env` bash parsing by running restore via `docker compose run --rm --no-deps`, and fixed sub-second timestamp truncation using microsecond UTC precision + 2s buffer.
+- **Result:** Restored from S3 into an isolated sandbox container (`archive_mode=off`) without touching the live 3-node HA cluster — all 3 dropped rows (`ORD-101`, `ORD-102`, `ORD-103`) recovered cleanly.
+
+### Drill #12 — Live Prometheus & Grafana Observability Verification (`P2-32`, `P2-33`)
+- **Setup:** Added `clinic-pg-exporter` (`prometheuscommunity/postgres-exporter`), `clinic-prometheus` (`127.0.0.1:9090`, 5s scrape), and `clinic-grafana` (`v13.3.2`, `127.0.0.1:3000`, auto-provisioned Prometheus datasource).
+- **Result:** Verified `pg_up = 1`, Grafana health `"database": "ok"`, live transaction commit spike captured by Prometheus after 200-tx PgBouncer burst, and tagged Phase 2 complete as `v2.0.0`.
