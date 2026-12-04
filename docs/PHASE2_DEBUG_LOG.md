@@ -26,3 +26,20 @@
 - **Symptom:** Bulk updating 250,000 rows created `250,002` dead tuples (`33.33%`) and grew `clinic.patients` from `258 MB` to `421 MB` (`149 MB` table only, `19,121` pages).
 - **Finding:** Standard `VACUUM ANALYZE` reduced `n_dead_tup` to `0`, but disk size remained `421 MB` (`0 MB` returned to OS).
 - **Resolution:** Executed PostgreSQL 19 online `REPACK (CONCURRENTLY, VERBOSE, ANALYZE) clinic.patients` — compacted `19,121 -> 13,052` pages in `0.40s` without blocking reads/writes, shrinking table size `149 MB -> 102 MB` and total size `421 MB -> 236 MB` (**185 MB / 44% reclaimed online**).
+
+---
+
+## Stage 4 — 3-Node Patroni PostgreSQL 19 HA, etcd & HAProxy (2026-12-04)
+
+### Drill #8 — Sudden Leader Crash & Automatic Failover (`P2-25`)
+- **Setup:** 5-container HA stack (`clinic-etcd`, `patroni1`, `patroni2`, `patroni3`, `clinic-haproxy` on `127.0.0.1:5000` RW / `5001` RO / `7000` Stats) running `PostgreSQL 19.0` + `Patroni 4.1.5` with `max_locks_per_transaction = 128` (commit `5d71b19`).
+- **Simulation:** Committed Row 1 on Leader `patroni3` (`172.18.0.4`), then hard-killed it (`docker stop -t 0 patroni3`).
+- **Result:** Automatic failover to **`patroni1` (`172.18.0.6`, `TL=2`)** completed in **`33.39s` RTO** with **`RPO = 0`** (both pre-crash Row 1 and post-failover Row 34 verified).
+
+### Drill #9 — Former Leader Auto-Rejoin (`P2-26`)
+- **Simulation:** Restarted crashed former Leader `patroni3` (`docker start patroni3`).
+- **Result:** Patroni detected `patroni1` as `TL=2` Leader, switched `patroni3` onto Timeline 2 (`started streaming WAL from primary at 0/04000000 on timeline 2`), synced Row 34, and rejoined cleanly as a Streaming Replica (`Lag = 0`).
+
+### Drill #9B — Split-Brain Prevention on `etcd` Quorum Loss (`P2-27B`)
+- **Simulation:** Paused `clinic-etcd` for `35s` (> `30s` TTL).
+- **Result:** `patroni1` automatically self-demoted to read-only (`pg_is_in_recovery = t`, rejected writes with `ERROR: cannot execute INSERT in a read-only transaction`), and HAProxy marked all 3 primary backends `L7STS/503`. Unpausing `clinic-etcd` healed the cluster automatically to **`TL=3`** (`patroni1` Leader RW, `patroni2` & `patroni3` Streaming Replicas `Lag = 0`).
