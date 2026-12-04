@@ -85,6 +85,26 @@ services:
     volumes:
       - ./docker/patroni/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
 
+  pgbouncer:
+    image: edoburu/pgbouncer:latest
+    container_name: clinic-pgbouncer
+    restart: unless-stopped
+    depends_on:
+      - haproxy
+    ports:
+      - "127.0.0.1:6432:5432"
+    environment:
+      DB_HOST: haproxy
+      DB_PORT: 5000
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      MAX_CLIENT_CONN: 500
+      DEFAULT_POOL_SIZE: 20
+      ADMIN_USERS: postgres
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+
 volumes:
   etcd_data:
   patroni1_data:
