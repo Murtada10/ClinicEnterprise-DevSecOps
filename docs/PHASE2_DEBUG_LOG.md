@@ -43,3 +43,12 @@
 ### Drill #9B — Split-Brain Prevention on `etcd` Quorum Loss (`P2-27B`)
 - **Simulation:** Paused `clinic-etcd` for `35s` (> `30s` TTL).
 - **Result:** `patroni1` automatically self-demoted to read-only (`pg_is_in_recovery = t`, rejected writes with `ERROR: cannot execute INSERT in a read-only transaction`), and HAProxy marked all 3 primary backends `L7STS/503`. Unpausing `clinic-etcd` healed the cluster automatically to **`TL=3`** (`patroni1` Leader RW, `patroni2` & `patroni3` Streaming Replicas `Lag = 0`).
+
+---
+
+## Stage 5 — PgBouncer Transaction Pooling & Connection Storm (2026-12-04)
+
+### Drill #10 — 150-Client Connection Storm Survival (`P2-29`)
+- **Setup:** Added `clinic-pgbouncer` (`edoburu/pgbouncer:latest`) on `127.0.0.1:6432` routing through HAProxy (`5000`) to the active Patroni PostgreSQL 19 Leader (`AUTH_TYPE=scram-sha-256`, `POOL_MODE=transaction`, `MAX_CLIENT_CONN=500`, `DEFAULT_POOL_SIZE=20`, commit `6595f0c`).
+- **Simulation:** Fired `150` concurrent Python/`psycopg3` client connections (exceeding PostgreSQL `max_connections = 100`).
+- **Result:** Mid-storm PgBouncer cleanly queued clients (`cl_active=20, cl_waiting=100`) while PostgreSQL Primary stayed at **`23` total client backends**. All **`150/150` clients succeeded in `1.80s` with `0` errors**.
