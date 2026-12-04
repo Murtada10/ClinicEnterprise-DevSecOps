@@ -7,3 +7,22 @@
 - **Root Cause:** `pg_hba.conf` evaluates rules top-down (first-match-wins). Docker bridge connections (`172.18.0.2`) did not match `127.0.0.1/32 trust` and hit the catch-all rule changed to `reject`.
 - **Fix Applied:** Restored `host all all all scram-sha-256` from backup and ran `SELECT pg_reload_conf();` (SIGHUP reload with zero container restart).
 - **Interview & SaaS Takeaway:** Always inspect PostgreSQL server logs before blaming application code; reload auth changes online via `pg_reload_conf()` to avoid dropping active clinic connections.
+
+---
+
+## Stage 3 — PostgreSQL 19 Observability, Locks & MVCC Bloat (2026-12-04)
+
+### Bonus Incident — `postgresql.auto.conf` List-Quoting Crash Loop (`P2-21`)
+- **Symptom:** `pg-node-1` entered a restart loop with `FATAL: could not access file "pg_stat_statements,auto_explain": No such file or directory`.
+- **Root Cause:** Passing a single comma-delimited string to `ALTER SYSTEM SET shared_preload_libraries` caused PostgreSQL to treat it as one literal filename instead of two libraries (`GUC_LIST_INPUT`).
+- **Resolution:** Mounted the existing Docker volume via a temporary shell (`docker compose run --rm --entrypoint sh pg-node-1`), fixed `postgresql.auto.conf` to `shared_preload_libraries = 'pg_stat_statements, auto_explain'`, and restarted with zero data loss.
+
+### Drill #6 — Live Blocking Lock Triage (`P2-22`)
+- **Benchmark Setup:** Loaded 500,000 synthetic patients via `psycopg3` `COPY FROM STDIN` (`scripts/load_synthetic_500k.py`) in `5.21s` (`500,001` rows, `258 MB`). Indexed lookup (`idx_patients_phone_active`): `0.30 ms` vs. unindexed `ILIKE` Parallel Seq Scan: `153.26 ms` (auto-captured by `auto_explain` at `50ms`).
+- **Symptom:** Session `PID 214` held an uncommitted `UPDATE` on `clinic.patients (id = 1)`, blocking `PID 221` (`wait_event_type = Lock`, `wait_event = transactionid`, `pg_blocking_pids = {214}`).
+- **Resolution:** Diagnosed live lock chain via `pg_stat_activity` + `pg_blocking_pids(pid)`; verified clean rollback of blocker and unblock of `PID 221` (`Ahmed Hassan` -> `blood_type = 'A+'`).
+
+### Drill #7 — MVCC Bloat, `VACUUM ANALYZE`, & PostgreSQL 19 `REPACK (CONCURRENTLY)` (`P2-23`)
+- **Symptom:** Bulk updating 250,000 rows created `250,002` dead tuples (`33.33%`) and grew `clinic.patients` from `258 MB` to `421 MB` (`149 MB` table only, `19,121` pages).
+- **Finding:** Standard `VACUUM ANALYZE` reduced `n_dead_tup` to `0`, but disk size remained `421 MB` (`0 MB` returned to OS).
+- **Resolution:** Executed PostgreSQL 19 online `REPACK (CONCURRENTLY, VERBOSE, ANALYZE) clinic.patients` — compacted `19,121 -> 13,052` pages in `0.40s` without blocking reads/writes, shrinking table size `149 MB -> 102 MB` and total size `421 MB -> 236 MB` (**185 MB / 44% reclaimed online**).
