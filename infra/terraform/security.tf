@@ -90,3 +90,30 @@ resource "kubernetes_network_policy" "db_allow_authorized" {
     }
   }
 }
+
+# Allow CloudNativePG Operator (cnpg-system) to reach instance manager on port 8000
+resource "kubernetes_network_policy" "db_allow_cnpg_operator" {
+  metadata {
+    name      = "allow-cnpg-operator"
+    namespace = kubernetes_namespace.clinic_ns["clinic-db"].metadata[0].name
+  }
+
+  spec {
+    pod_selector {}
+    policy_types = ["Ingress"]
+
+    ingress {
+      ports {
+        port     = "8000"
+        protocol = "TCP"
+      }
+      from {
+        namespace_selector {
+          match_labels = {
+            "kubernetes.io/metadata.name" = "cnpg-system"
+          }
+        }
+      }
+    }
+  }
+}
