@@ -12,3 +12,10 @@ venv/
 .pytest_tmp/
 parquet_debug_output/
 tempCodeRunnerFile.py
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+<< 'EOF' > infra/terraform/outputs.tf output managed_namespaces { description = List
