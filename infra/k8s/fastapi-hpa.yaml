@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clinic-api
+  namespace: clinic-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: clinic-api
+  template:
+    metadata:
+      labels:
+        app: clinic-api
+    spec:
+      containers:
+        - name: clinic-api
+          image: clinic-api:v3.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_BACKEND
+              value: "postgres"
+            - name: PGHOST
+              value: "clinic-pg-pooler-rw.clinic-db.svc.cluster.local"
+            - name: PGPORT
+              value: "5432"
+            - name: PGDATABASE
+              value: "clinic_db"
+            - name: PGSSLMODE
+              value: "require"
+            - name: API_KEY
+              value: "k8s-dev-api-key-2026"
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "192Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clinic-api
+  namespace: clinic-app
+spec:
+  selector:
+    app: clinic-api
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: clinic-api-hpa
+  namespace: clinic-app
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: clinic-api
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
