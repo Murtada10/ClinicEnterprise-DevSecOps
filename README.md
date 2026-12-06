@@ -1,22 +1,62 @@
 # ClinicEnterprise-DevSecOps
 
-[https://github.com/Murtada10/ClinicEnterprise-DevSecOps/actions/workflows/ci.yml/badge.svg]
+[CI](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMurtada10%2FClinicEnterprise-DevSecOps%2Factions%2Fworkflows%2Fci.yml)
 
-> **Project Status:** `Phase 1 (v1.0.0) & Phase 2 (v2.0.0) Complete — Production PostgreSQL 19 HA, S3 PITR & Observability`  
-> An end-to-end **Database Reliability Engineering (DBRE)** and **Secure Data Engineering Platform**, combining a 7-tier Python/FastAPI control plane with a 10-container, DevSecOps-hardened **PostgreSQL 19 High-Availability** ecosystem verified across **13 SRE debugging drills**.
+> **Project Status:** `Phase 1 (v1.0.0) & Phase 2 (v2.0.0) Complete | Phase 3 (v3.0.0 Cloud-Native K8s, Terraform & Debezium CDC) Core Merged (75%)`  
+> An end-to-end **Database Reliability Engineering (DBRE)** and **Cloud-Native Data Platform**, combining a 7-tier Python/FastAPI control plane, **PostgreSQL 19.0 High Availability** across **Kubernetes (CloudNativePG)** and **Docker (Patroni)**, **Terraform IaC**, real-time **Debezium 3.0 + Redpanda CDC**, and **PostgreSQL 19 RLS** multi-tenancy—verified across **17 SRE debugging drills**.
 
 ---
 
 ## 1. Executive Overview
-**ClinicEnterprise** demonstrates clean Object-Oriented architecture, defense-in-depth data security, and production database reliability across two completed phases:
-- **Phase 1 (Completed — Nov 2026, Tagged `v1.0.0`):** 7-Tier Python OOP Data Pipeline on an 11-table SQL Server database (benchmarked with **100,000+ patient records**), featuring Pydantic boundary validation, GDPR PII masking, Dependency Injection, parameterized repositories, structured logging, automated `pytest` (24 unit & API tests) & `Ruff` SAST CI gates, Parquet ingestion modules, and a hardened `FastAPI` DBRE control plane (`X-API-Key` auth via `secrets.compare_digest()`, `chmod 600` secret isolation, and headless Linux `cron` scheduling).
+**ClinicEnterprise** demonstrates clean Object-Oriented architecture, defense-in-depth data security, and production database reliability across three progressive phases:
+- **Phase 1 (Completed — Nov 2026, Tagged `v1.0.0`):** 7-Tier Python OOP Data Pipeline on an 11-table SQL Server database (benchmarked with **100,000+ patient records**), featuring Pydantic boundary validation, GDPR PII masking, Dependency Injection, parameterized repositories, structured logging, automated `pytest` (24 unit & API tests) & `Ruff` SAST CI gates, Parquet exports, and a hardened `FastAPI` DBRE control plane (`X-API-Key` auth via `secrets.compare_digest()`, `chmod 600` secret isolation, and headless Linux `cron`).
 - **Phase 2 (Completed — Dec 2026, Tagged `v2.0.0`):** Full migration to native Linux Docker Engine CE & **PostgreSQL 19.0 High Availability** — dual-backend `psycopg3` repositories, global FastAPI `503` outage handler, **500,001-row** benchmark dataset, **3-node Patroni 4.1.5 + `etcd` + HAProxy 3.0** cluster, **PgBouncer** transaction pooling, **pgBackRest 2.60.1 + RustFS (S3)** Point-in-Time Recovery, and **Prometheus + `postgres_exporter` + Grafana v13.3.2** observability.
+- **Phase 3 (Core Merged — Dec 2026, `v3.0.0` 75% Complete):** Cloud-native evolution on a 4-node **Kubernetes (`k3d` v1.35.5)** cluster provisioned via modular **Terraform IaC (`v1.17.3`)** with Zero-Trust `NetworkPolicy` firewalls, **CloudNativePG (`v1.30.2`)** 3-node PostgreSQL 19.0 HA + 2-instance TLS PgBouncer pooler, **Debezium 3.0 + Redpanda** real-time `pgoutput` CDC with live GDPR PII masking (`***MASKED_GDPR***`) into a **Bronze/Silver/Gold Parquet** Medallion lakehouse, fail-closed **PostgreSQL 19 Row-Level Security (RLS)** multi-tenancy, an automated **Index/Bloat/Slot Advisor**, and a **Zero-Downtime SQL Migration CI Gate**.
 
-> **Architecture, Security & SRE Postmortems:** Full references live in [`docs/HLD.md`](docs/HLD.md), [`docs/FullApplicationFlow.md`](docs/FullApplicationFlow.md), [`docs/SECURITY.md`](docs/SECURITY.md), and [`docs/PHASE2_DEBUG_LOG.md`](docs/PHASE2_DEBUG_LOG.md).
+> **Operations, Architecture & SRE Postmortems:** Full references live in [RUNBOOK.md](https://www.google.com/search?q=RUNBOOK.md), [docs/HLD.md](https://www.google.com/search?q=docs%2FHLD.md), [docs/FullApplicationFlow.md](https://www.google.com/search?q=docs%2FFullApplicationFlow.md), [docs/SECURITY.md](https://www.google.com/search?q=docs%2FSECURITY.md), [docs/PHASE2\_DEBUG\_LOG.md](https://www.google.com/search?q=docs%2FPHASE2_DEBUG_LOG.md), and [docs/PHASE3\_DEBUG\_LOG.md](https://www.google.com/search?q=docs%2FPHASE3_DEBUG_LOG.md).
 
 ---
 
-## 2. Production HA Architecture (`v2.0.0`)
+## 2. Cloud-Native Kubernetes & CDC Architecture (`v3.0.0`)
+
+```mermaid
+flowchart TD
+    subgraph IaC ["Terraform IaC (v1.17.3) & Zero-Trust Security"]
+        TF["Modular Terraform (kubernetes + helm)<br/>4 Namespaces, Least-Privilege ServiceAccounts,<br/>Default-Deny NetworkPolicy & K8s Secrets"]
+    end
+
+    subgraph K8sDB ["clinic-db Namespace — CloudNativePG v1.30.2 (PG 19.0 HA)"]
+        PGB["HA PgBouncer Pooler (2 Replicas)<br/>TLS sslmode=require (:5432)"]
+        PG1[("clinic-pg-1<br/>Primary / Standby")]
+        PG2[("clinic-pg-2<br/>Primary / Standby")]
+        PG3[("clinic-pg-3<br/>Standby (Anti-Affinity)")]
+        RLS["PG 19 Row-Level Security (RLS)<br/>Fail-Closed Multi-Tenant Guard"]
+        PGB --> PG1
+        PG1 <--> PG2
+        PG1 <--> PG3
+        PG1 --- RLS
+    end
+
+    subgraph CDC ["clinic-cdc Namespace — Real-Time Streaming & Lakehouse"]
+        DEB["Debezium 3.0 Connect<br/>TLS pgoutput + MaskField GDPR SMT"]
+        RP["Redpanda v24.3.1<br/>Kafka-Compatible Broker"]
+        MED["Python Medallion Sink<br/>Bronze -> Silver (Deduped) -> Gold Parquet"]
+        DEB --> RP --> MED
+    end
+
+    subgraph Ops ["CI/CD & DBRE Automation"]
+        ADV["PG 19 Index/Bloat/Slot Advisor<br/>scripts/pg_advisor.sql"]
+        CI["GitHub Actions CI<br/>Ruff SAST + Pytest + Zero-Downtime SQL Gate"]
+    end
+
+    TF --> K8sDB
+    TF --> CDC
+    PG1 -->|"WAL Logical Slot (clinic_cdc_slot)"| DEB
+    PG1 --> ADV
+```
+
+&lt;details&gt;
+&lt;summary&gt;&lt;strong&gt;View Phase 2 Docker HA Architecture (Patroni + etcd + HAProxy + pgBackRest S3)&lt;/strong&gt;&lt;/summary&gt;
 
 ```mermaid
 flowchart TD
@@ -60,9 +100,23 @@ flowchart TD
     HAP --> MON
 ```
 
+&lt;/details&gt;
+
 ---
 
-## 3. Verified `v2.0.0` Production & SRE Benchmarks (`13 / 13` Drills Passed)
+## 3. Verified Production & SRE Benchmarks (`17` Drills Passed)
+
+### Phase 3 — Cloud-Native Kubernetes, Terraform, CDC & RLS (`v3.0.0`)
+
+| SRE Drill / Capability | Verified Production Result |
+| :--- | :--- |
+| **Drill `#13`: Terraform Drift & Full Rebuild** | Deleted `default-deny-ingress` firewall -> caught via `terraform plan`; full `destroy` + `apply` rebuilt **10 K8s resources in `6.62s`** with **`0` drift** |
+| **Drill `#14`: K8s Primary Pod Hard Kill** | Force-killed primary `clinic-pg-2` (`--grace-period=0`) -> CloudNativePG promoted `clinic-pg-1` in **`21s` RTO**, **`RPO = 0`** over TLS PgBouncer; old pod self-healed in **`12s`** |
+| **Drill `#16`: Debezium WAL Slot Bloat & Recovery** | Paused connector during **10,000-row burst** -> **`18 MB`** retained WAL lag -> resumed -> drained to **`0` bytes in `<8s`**; Medallion sink produced **`10,003` Bronze -> `10,002` Silver** (`0` unmasked PII) |
+| **Drill `#18`: PG 19 RLS Multi-Tenancy Pen-Test** | Verified fail-closed (`0` rows with no tenant), strict `clinic_warsaw` vs `clinic_riyadh` scoping, and **`DELETE 0`** on cross-tenant attack as `clinic_app` |
+| **Automated Advisor & Migration CI Gate** | Live `pg_advisor.sql` checks MVCC bloat, sequential scans & WAL slot lag; `check_migration_safety.py` blocks unguarded DDL in GitHub Actions CI |
+
+### Phase 2 — Docker HA, Scale, Pooling & S3 PITR (`v2.0.0`)
 
 | SRE Drill / Capability | Verified Production Result |
 | :--- | :--- |
@@ -81,12 +135,13 @@ flowchart TD
 
 ```text
 ClinicEnterprise-DevSecOps/
-├── .github/workflows/ci.yml                   # Automated GitHub Actions pytest & Ruff SAST CI pipeline
+├── .github/workflows/ci.yml                   # GitHub Actions: Ruff SAST, pytest & Zero-Downtime SQL CI Gate
+├── RUNBOOK.md                                 # Production DBRE incident response & K8s/CDC runbook
 ├── api/
 │   ├── main.py                                # FastAPI control plane, DI factory & global 503 DB handler
 │   └── security.py                            # X-API-Key auth using secrets.compare_digest()
 ├── database/
-│   ├── postgres/                              # PG 19 least-privilege roles, 11-table DDL & 21 indexes
+│   ├── postgres/                              # PG 19 roles, 11-table DDL, 21 indexes & 03_rls_multitenancy.sql
 │   └── sqlserver/                             # Phase 1 SQL Server DDL & Filtered Non-Clustered Indexes
 ├── docker/
 │   ├── patroni/                               # Non-root PG 19 + Patroni 4.1.5 + pgBackRest 2.60.1 image & configs
@@ -95,7 +150,12 @@ ClinicEnterprise-DevSecOps/
 │   ├── HLD.md                                 # High-Level Design blueprint
 │   ├── FullApplicationFlow.md                 # End-to-end execution flow documentation
 │   ├── SECURITY.md                            # DevSecOps, least-privilege DB & GDPR hardening controls
-│   └── PHASE2_DEBUG_LOG.md                    # Complete SRE Root Cause Analysis log (Drills #1-#12)
+│   ├── PHASE2_DEBUG_LOG.md                    # Phase 2 SRE Root Cause Analysis log (Drills #1-#12)
+│   └── PHASE3_DEBUG_LOG.md                    # Phase 3 K8s, Terraform, CDC & RLS Drill log (#13, #14, #16, #18)
+├── infra/
+│   ├── k3d-cluster.yaml                       # 4-node k3d Kubernetes v1.35.5 cluster config (1 CP + 3 workers)
+│   ├── terraform/                             # Modular Terraform IaC (namespaces, RBAC, NetworkPolicy, Secrets, CNPG Helm)
+│   └── k8s/                                   # CloudNativePG Cluster, HA TLS PgBouncer Pooler, Redpanda & Debezium manifests
 ├── infrastructure/
 │   ├── database.py                            # Phase 1 SQL Server connection lifecycle (pyodbc)
 │   └── postgres_database.py                   # Phase 2 PostgreSQL 19 connection pooling (psycopg3)
@@ -107,7 +167,10 @@ ClinicEnterprise-DevSecOps/
 │   ├── postgres/                              # PostgreSQL 19 parameterized repositories
 │   └── ...                                    # SQL Server repositories & DMV health telemetry
 ├── scripts/
-│   └── load_synthetic_500k.py                 # 500,000-row Faker + psycopg3 COPY benchmark loader
+│   ├── load_synthetic_500k.py                 # 500,000-row Faker + psycopg3 COPY benchmark loader
+│   ├── cdc_medallion_sink.py                  # Debezium CDC -> Bronze / Silver / Gold Parquet lakehouse sink
+│   ├── pg_advisor.sql                         # Automated PG 19 MVCC bloat, index & WAL slot advisor
+│   └── check_migration_safety.py              # Zero-downtime SQL DDL lock-safety CI gate
 ├── services/clinic_service.py                 # Business rules, DI coordination & GDPR-safe logging
 ├── tests/                                     # 24 passing unit, API, PII-leak & Parquet tests
 ├── docker-compose.yml                         # Single-node PostgreSQL 19 local dev container
@@ -131,9 +194,12 @@ ClinicEnterprise-DevSecOps/
 - [x] **3-Node Patroni HA + HAProxy + PgBouncer:** Automated failover (`33.39s` RTO / `RPO = 0`), `pg_rewind` rejoin, `etcd` split-brain demotion, and 150-client storm multiplexing.
 - [x] **S3 Disaster Recovery & Monitoring:** `pgBackRest 2.60.1` + `RustFS` S3 continuous WAL archiving, verified isolated PITR, and Prometheus + `postgres_exporter` + Grafana `v13.3.2`.
 
-### Phase 3: Cloud Infrastructure & Streaming Data (Next)
-- [ ] **IaC & Orchestration:** Terraform + Kubernetes (CloudNativePG / Helm) deployment.
-- [ ] **Real-Time CDC & Lakehouse:** Debezium/Kafka CDC streaming into Databricks / Parquet analytics.
+### Phase 3: Cloud-Native Kubernetes, Terraform & Streaming CDC (`v3.0.0` — 75% Complete, Core Merged)
+- [x] **Kubernetes & Terraform IaC:** 4-node `k3d` K8s `v1.35.5` cluster, modular Terraform (`6.62s` rebuild, `0` drift), least-privilege `ServiceAccount`s, and Zero-Trust `NetworkPolicy`.
+- [x] **CloudNativePG Operator & PG 19.0 HA:** 3-node `Cluster` CRD with pod anti-affinity, dedicated WAL/Data PVCs, 2-instance TLS PgBouncer `Pooler`, and `21s` RTO / `RPO = 0` failover drill.
+- [x] **Real-Time Debezium 3.0 + Redpanda CDC:** TLS `pgoutput` WAL streaming, live GDPR PII masking SMT (`***MASKED_GDPR***`), 10K-row WAL lag recovery drill, and Bronze/Silver/Gold Parquet sink.
+- [x] **Multi-Tenant Security & DBRE Tooling:** PostgreSQL 19 RLS multi-tenancy (`DELETE 0` cross-tenant block), automated `pg_advisor.sql`, Zero-Downtime SQL Migration CI gate, and `RUNBOOK.md`.
+- [ ] **Remaining 25% (Optional Hardening):** CloudNativePG S3 Barman Cloud PITR (`P3-09`/`P3-11`), K8s `kube-prometheus-stack` + rolling upgrade drill (`P3-17`/`P3-18`/`P3-20`), and FastAPI `HorizontalPodAutoscaler` (`P3-22`).
 
 ---
 
@@ -143,19 +209,25 @@ ClinicEnterprise-DevSecOps/
 # 1. Configure local environment variables (never commit .env)
 cp .env.example .env
 
-# 2. Install Python dependencies & run QA gates
+# 2. Install Python dependencies & run QA / Migration safety gates
 pip install -r requirements.txt
 ruff check .
 pytest -v
+python3 scripts/check_migration_safety.py
 
 # 3A. Launch single-node PostgreSQL 19 dev instance (127.0.0.1:5432)
 docker compose up -d
 
-# 3B. OR build & launch the full 10-container HA + S3 + Monitoring stack
+# 3B. OR build & launch the Phase 2 10-container HA + S3 + Monitoring stack
 docker build -t clinic-patroni-pg19:latest docker/patroni
 docker compose -f docker-compose.ha.yml up -d
 # Primary RW: 127.0.0.1:6432 (PgBouncer) / 5000 (HAProxy) | Replicas RO: 5001
 # HAProxy Stats: http://127.0.0.1:7000 | Prometheus: http://127.0.0.1:9090 | Grafana: http://127.0.0.1:3000
+
+# 3C. OR provision the Phase 3 Cloud-Native Kubernetes + Terraform + CloudNativePG stack
+k3d cluster create --config infra/k3d-cluster.yaml
+cd infra/terraform && cp terraform.tfvars.example terraform.tfvars && terraform init && terraform apply
+kubectl apply -f infra/k8s/postgres-cluster.yaml -f infra/k8s/postgres-pooler.yaml -f infra/k8s/cdc-stack.yaml
 
 # 4. Launch the hardened FastAPI control plane
 uvicorn api.main:app --host 127.0.0.1 --port 8000
