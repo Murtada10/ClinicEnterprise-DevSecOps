@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3-objectstore
+  namespace: clinic-db
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: s3-objectstore
+  template:
+    metadata:
+      labels:
+        app: s3-objectstore
+    spec:
+      containers:
+        - name: rustfs
+          image: rustfs/rustfs:latest
+          ports:
+            - containerPort: 9000
+          env:
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-backup-creds
+                  key: ACCESS_KEY_ID
+            - name: RUSTFS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: s3-backup-creds
+                  key: ACCESS_SECRET_KEY
+            - name: RUSTFS_ADDRESS
+              value: ":9000"
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3-objectstore
+  namespace: clinic-db
+spec:
+  selector:
+    app: s3-objectstore
+  ports:
+    - name: s3
+      port: 9000
+      targetPort: 9000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-s3-backup-ingress
+  namespace: clinic-db
+spec:
+  podSelector:
+    matchLabels:
+      app: s3-objectstore
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 9000
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: clinic-s3-store
+  namespace: clinic-db
+spec:
+  retentionPolicy: "7d"
+  configuration:
+    destinationPath: "s3://clinic-pg-backups/"
+    endpointURL: "http://s3-objectstore.clinic-db.svc.cluster.local:9000"
+    s3Credentials:
+      accessKeyId:
+        name: s3-backup-creds
+        key: ACCESS_KEY_ID
+      secretAccessKey:
+        name: s3-backup-creds
+        key: ACCESS_SECRET_KEY
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    env:
+      - name: AWS_REQUEST_CHECKSUM_CALCULATION
+        value: when_required
+      - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+        value: when_required
