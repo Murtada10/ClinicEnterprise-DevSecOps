@@ -21,3 +21,6 @@ tempCodeRunnerFile.py
 << 'EOF' > infra/terraform/outputs.tf output managed_namespaces { description = List
 # Local Medallion Parquet outputs
 data/lakehouse/
+
+# Local Medallion Parquet outputs
+data/lakehouse/
