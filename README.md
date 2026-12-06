@@ -1,6 +1,6 @@
 # ClinicEnterprise-DevSecOps
 
-[CI](https://www.google.com/search?q=https%3A%2F%2Fgithub.com%2FMurtada10%2FClinicEnterprise-DevSecOps%2Factions%2Fworkflows%2Fci.yml)
+[[https://github.com/Murtada10/ClinicEnterprise-DevSecOps/actions/workflows/ci.yml/badge.svg]](https://github.com/Murtada10/ClinicEnterprise-DevSecOps/actions/workflows/ci.yml)
 
 > **Project Status:** `Phase 1 (v1.0.0), Phase 2 (v2.0.0) & Phase 3 (v3.0.0) — 100% Complete`  
 > An end-to-end **Database Reliability Engineering (DBRE)** and **Cloud-Native Data Platform**, combining a 7-tier Python/FastAPI control plane, **PostgreSQL 19.0 High Availability** across **Kubernetes (CloudNativePG)** and **Docker (Patroni)**, **Terraform IaC**, **Barman Cloud S3 PITR**, real-time **Debezium 3.0 + Redpanda CDC**, **Prometheus/Alertmanager**, and **PostgreSQL 19 RLS** multi-tenancy—verified across **19 SRE debugging drills**.
@@ -13,7 +13,7 @@
 - **Phase 2 (Completed — Dec 2026, Tagged `v2.0.0`):** Full migration to native Linux Docker Engine CE & **PostgreSQL 19.0 High Availability** — dual-backend `psycopg3` repositories, global FastAPI `503` outage handler, **500,001-row** benchmark dataset, **3-node Patroni 4.1.5 + `etcd` + HAProxy 3.0** cluster, **PgBouncer** transaction pooling, **pgBackRest 2.60.1 + RustFS (S3)** Point-in-Time Recovery, and **Prometheus + `postgres_exporter` + Grafana v13.3.2** observability.
 - **Phase 3 (Completed — Dec 2026, Tagged `v3.0.0`):** Cloud-native evolution on a 4-node **Kubernetes (`k3d` v1.35.5)** cluster provisioned via modular **Terraform IaC (`v1.17.3`)** with Zero-Trust `NetworkPolicy` firewalls, **CloudNativePG (`v1.30.2`)** 3-node PostgreSQL 19.0 HA + 2-instance TLS PgBouncer pooler, **Barman Cloud CNPG-I (`v0.16.0`) + `cert-manager`** S3 PITR, **Debezium 3.0 + Redpanda** real-time `pgoutput` CDC with live GDPR PII masking (`***MASKED_GDPR***`) into a **Bronze/Silver/Gold Parquet** Medallion lakehouse, K8s **Prometheus + Alertmanager**, autoscaling **FastAPI HPA**, fail-closed **PostgreSQL 19 Row-Level Security (RLS)** multi-tenancy, an automated **Index/Bloat/Slot Advisor**, and a **Zero-Downtime SQL Migration CI Gate**.
 
-> **Operations, Architecture & SRE Postmortems:** Full references live in [`RUNBOOK.md`](RUNBOOK.md), [docs/HLD.md](https://www.google.com/search?q=docs%2FHLD.md), [docs/FullApplicationFlow.md](https://www.google.com/search?q=docs%2FFullApplicationFlow.md), [docs/SECURITY.md](https://www.google.com/search?q=docs%2FSECURITY.md), [docs/PHASE2\_DEBUG\_LOG.md](https://www.google.com/search?q=docs%2FPHASE2_DEBUG_LOG.md), and [docs/PHASE3\_DEBUG\_LOG.md](https://www.google.com/search?q=docs%2FPHASE3_DEBUG_LOG.md).
+> **Operations, Architecture & SRE Postmortems:** Full references live in [`RUNBOOK.md`](RUNBOOK.md), [`docs/HLD.md`](docs/HLD.md), [`docs/FullApplicationFlow.md`](docs/FullApplicationFlow.md), [`docs/SECURITY.md`](docs/SECURITY.md), [`docs/PHASE2_DEBUG_LOG.md`](docs/PHASE2_DEBUG_LOG.md), and [`docs/PHASE3_DEBUG_LOG.md`](docs/PHASE3_DEBUG_LOG.md).
 
 ---
 
