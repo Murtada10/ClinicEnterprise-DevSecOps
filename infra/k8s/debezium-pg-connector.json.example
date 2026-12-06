@@ -1,0 +1,24 @@
+{
+  "name": "clinic-pg-cdc-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "clinic-pg-rw.clinic-db.svc.cluster.local",
+    "database.port": "5432",
+    "database.user": "debezium_cdc",
+    "database.password": "CHANGE_ME_CDC_PASSWORD",
+    "database.dbname": "clinic_db",
+    "database.sslmode": "require",
+    "topic.prefix": "clinic",
+    "plugin.name": "pgoutput",
+    "publication.name": "clinic_cdc_pub",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "clinic_cdc_slot",
+    "table.include.list": "public.cdc_clinical_events",
+    "transforms": "unwrap,maskPII",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.drop.tombstones": "false",
+    "transforms.maskPII.type": "org.apache.kafka.connect.transforms.MaskField$Value",
+    "transforms.maskPII.fields": "patient_email",
+    "transforms.maskPII.replacement": "***MASKED_GDPR***"
+  }
+}
