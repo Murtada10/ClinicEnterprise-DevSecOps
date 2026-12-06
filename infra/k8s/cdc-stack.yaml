@@ -1,0 +1,94 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: redpanda
+  namespace: clinic-cdc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: redpanda
+  template:
+    metadata:
+      labels:
+        app: redpanda
+    spec:
+      serviceAccountName: clinic-cdc-sa
+      containers:
+        - name: redpanda
+          image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
+          args:
+            - redpanda
+            - start
+            - --mode=dev-container
+            - --smp=1
+            - --memory=512M
+            - --kafka-addr=internal://0.0.0.0:9092
+            - --advertise-kafka-addr=internal://redpanda.clinic-cdc.svc.cluster.local:9092
+          ports:
+            - containerPort: 9092
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: redpanda
+  namespace: clinic-cdc
+spec:
+  selector:
+    app: redpanda
+  ports:
+    - port: 9092
+      targetPort: 9092
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: debezium-connect
+  namespace: clinic-cdc
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: debezium-connect
+  template:
+    metadata:
+      labels:
+        app: debezium-connect
+    spec:
+      serviceAccountName: clinic-cdc-sa
+      containers:
+        - name: debezium-connect
+          image: quay.io/debezium/connect:3.0
+          ports:
+            - containerPort: 8083
+          env:
+            - name: BOOTSTRAP_SERVERS
+              value: "redpanda.clinic-cdc.svc.cluster.local:9092"
+            - name: GROUP_ID
+              value: "clinic-cdc-group"
+            - name: CONFIG_STORAGE_TOPIC
+              value: "clinic_connect_configs"
+            - name: OFFSET_STORAGE_TOPIC
+              value: "clinic_connect_offsets"
+            - name: STATUS_STORAGE_TOPIC
+              value: "clinic_connect_statuses"
+            - name: CONFIG_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: OFFSET_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: STATUS_STORAGE_REPLICATION_FACTOR
+              value: "1"
+            - name: HEAP_OPTS
+              value: "-Xms256M -Xmx512M"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: debezium-connect
+  namespace: clinic-cdc
+spec:
+  selector:
+    app: debezium-connect
+  ports:
+    - port: 8083
+      targetPort: 8083

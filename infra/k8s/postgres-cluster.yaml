@@ -1,0 +1,34 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: clinic-pg
+  namespace: clinic-db
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:19-standard-trixie
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+
+  bootstrap:
+    initdb:
+      database: clinic_db
+      owner: clinic_app
+      secret:
+        name: clinic-pg-app-secret
+
+  postgresql:
+    parameters:
+      wal_level: logical
+      max_connections: "200"
+      shared_buffers: "256MB"
+      max_replication_slots: "10"
+      max_wal_senders: "10"
+      pgaudit.log: "ddl,role"
+
+  storage:
+    size: 2Gi
+  walStorage:
+    size: 1Gi
+
+  affinity:
+    podAntiAffinityType: required
